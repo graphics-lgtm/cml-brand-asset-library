@@ -469,7 +469,8 @@ users.forEach((user) => { if (!user.propertyScope) user.propertyScope = 'CML'; }
       saveUsers();
       const subject = encodeURIComponent('Your CML Brand Asset Library access');
       const accessLabel = propertyScope === 'CML' ? 'All properties (CML)' : propertyScope;
-      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\nUsername: ${username}\nTemporary password: ${password}\nAccess role: ${role}\nProperty access: ${accessLabel}\n\nPlease sign in and change your password.`);
+      const loginUrl = 'https://graphics-lgtm.github.io/cml-brand-asset-library/';
+      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\n\nLogin link: ${loginUrl}\nUsername: ${username}\nTemporary password: ${password}\nAccess role: ${role}\nProperty access: ${accessLabel}\n\nPlease sign in and change your password.`);
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${subject}&body=${body}`;
       credentialNotice.innerHTML = `<div class="credential-success"><strong>${name} was added.</strong><p>${role} access for ${accessLabel} is ready. Open Gmail to send the credentials to ${email}.</p><a class="primary-button" href="${gmailUrl}" target="_blank" rel="noopener">Email credentials with Gmail</a><button class="secondary-button" id="close-credential-notice">Done</button></div>`;
       document.getElementById('close-credential-notice').addEventListener('click', () => { credentialNotice.hidden = true; });
