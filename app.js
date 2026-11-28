@@ -63,7 +63,7 @@ document.getElementById('view-asset')?.remove();
       </div>
     </div>`);
 
-  const fallback = { name: 'Priyesh Narayan', email: 'admin@covemanagement.com', username: 'administrator', password: 'CMLAdmin!2026', role: 'Administrator', status: 'Active' };
+  const fallback = { name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', status: 'Active' };
   const getUsers = () => {
     try {
       const saved = JSON.parse(localStorage.getItem('cmlLibraryUsers') || 'null');
@@ -373,7 +373,7 @@ document.getElementById('view-asset')?.remove();
   }, true);
 
   const usersKey = 'cmlLibraryUsers';
-  const defaultUsers = [{ name: 'Priyesh Narayan', email: 'admin@covemanagement.com', username: 'administrator', password: 'CMLAdmin!2026', role: 'Administrator', status: 'Active' }];
+  const defaultUsers = [{ name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', status: 'Active' }];
   const users = JSON.parse(localStorage.getItem(usersKey) || JSON.stringify(defaultUsers));
   const nav = document.querySelector('.nav-list');
   const usersNav = document.createElement('button');
