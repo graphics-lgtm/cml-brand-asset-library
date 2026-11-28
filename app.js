@@ -9,6 +9,10 @@ const assets = [
   {name:'Property lifestyle set', type:'Photography', meta:'JPG · 42.3 MB', preview:'photo', tag:'Photography', image:'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=700&q=80'},
   {name:'Autumn campaign toolkit', type:'Campaigns', meta:'ZIP · 52.8 MB', preview:'campaign', tag:'Campaign', mark:'AUTUMN\nEDIT'},
 ];
+const libraryProperties = ['Ramada Suites by Wyndham Waialoaloa Beach Fiji','CML Head Office','Wyndham Garden','Wyndham Grand'];
+const getPropertyScope = () => window.cmlPropertyScope || 'CML';
+const assetIsVisibleToCurrentUser = (asset) => getPropertyScope() === 'CML' || (asset.properties || libraryProperties).includes(getPropertyScope());
+const propertyIsVisibleToCurrentUser = (property) => getPropertyScope() === 'CML' || property === getPropertyScope();
 const grid=document.getElementById('asset-grid'), empty=document.getElementById('empty-state'), search=document.getElementById('search-input'), count=document.getElementById('asset-count'), title=document.getElementById('assets-title');
 let activeCategory='All assets';
 function render(){const query=search.value.toLowerCase();let filtered=assets.filter(a=>(activeCategory==='All assets'||a.type===activeCategory)&&(`${a.name} ${a.type} ${a.tag}`.toLowerCase().includes(query)));count.textContent=`${filtered.length?filtered.length*27:0} files`;grid.innerHTML=filtered.map((a,i)=>`<article class="asset-card"><div class="asset-preview ${a.preview}-bg">${a.image?`<img class="preview-photo" src="${a.image}" alt="${a.name}">`:a.video?'<div class="video-play">▶</div>':`<div class="preview-wordmark ${a.preview==='video'?'light':''}">${a.mark.replace('\n','<br>')}</div>`}${a.preview==='campaign'?'<span class="preview-label">CML COLLECTION</span>':''}</div><div class="card-info"><div class="card-top"><div><h3>${a.name}</h3><p>${a.meta}</p></div><span class="star">${i%3===0?'☆':''}</span></div><div class="card-meta"><span class="tag">${a.tag}</span><span>↗ ${[124,98,84,72,56][i%5]}</span></div></div></article>`).join('');empty.hidden=filtered.length>0}
@@ -34,6 +38,17 @@ const notificationPanel=document.getElementById('notification-panel');document.g
 
 // Final action cleanup after all dialog controls have been initialized.
 document.getElementById('view-asset')?.remove();
+
+// Apply property scope to every library render after the signed-in user is known.
+(() => {
+  const baseRender = render;
+  render = () => {
+    const hiddenAssets = assets.filter((asset) => !assetIsVisibleToCurrentUser(asset));
+    hiddenAssets.forEach((asset) => { const index = assets.indexOf(asset); if (index >= 0) assets.splice(index, 1); });
+    baseRender();
+    hiddenAssets.forEach((asset) => assets.push(asset));
+  };
+})();
 
 // Prototype sign-in gate for the shared brand asset library.
 (() => {
@@ -63,13 +78,13 @@ document.getElementById('view-asset')?.remove();
       </div>
     </div>`);
 
-  const fallback = { name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', status: 'Active' };
+  const fallback = { name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', propertyScope: 'CML', status: 'Active' };
   const getUsers = () => {
     try {
       const saved = JSON.parse(localStorage.getItem('cmlLibraryUsers') || 'null');
       if (!Array.isArray(saved) || !saved.length) return [fallback];
       const admin = saved.find((user) => user.role === 'Administrator' || user.name === fallback.name || user.username === fallback.username);
-      if (admin) Object.assign(admin, fallback);
+      if (admin) { Object.assign(admin, fallback); saved.forEach((user) => { if (!user.propertyScope) user.propertyScope = 'CML'; }); }
       else saved.unshift({ ...fallback });
       return saved;
     } catch { return [fallback]; }
@@ -78,8 +93,39 @@ document.getElementById('view-asset')?.remove();
   const form = document.getElementById('login-form');
   const error = document.getElementById('login-error');
   const session = localStorage.getItem('cmlAuthSession') || sessionStorage.getItem('cmlAuthSession');
-  const enterLibrary = () => { login.remove(); shell.style.display = ''; };
-  if (session) enterLibrary();
+  const setupProfileMenu = () => {
+    const profile = document.querySelector('.user-card');
+    if (!profile || profile.dataset.menuReady) return;
+    profile.dataset.menuReady = 'true';
+    profile.setAttribute('role', 'button');
+    profile.setAttribute('tabindex', '0');
+    const user = window.cmlCurrentUser || fallback;
+    const initials = String(user.name || 'User').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+    profile.querySelector('.avatar').textContent = initials;
+    profile.querySelector('strong').textContent = user.name || user.username;
+    profile.querySelector('span:not(.dots)').textContent = user.role || 'Library user';
+    const toggle = () => {
+      let menu = document.getElementById('profile-menu');
+      if (!menu) {
+        menu = document.createElement('div');
+        menu.id = 'profile-menu';
+        menu.className = 'profile-menu';
+        menu.innerHTML = `<strong>${user.name || user.username}</strong><small>${user.propertyScope === 'CML' ? 'All properties' : user.propertyScope || 'Assigned property'}</small><button type="button" id="logout-button">Log out</button>`;
+        document.body.appendChild(menu);
+        menu.querySelector('#logout-button').addEventListener('click', () => { localStorage.removeItem('cmlAuthSession'); sessionStorage.removeItem('cmlAuthSession'); window.location.reload(); });
+      }
+      menu.hidden = !menu.hidden;
+    };
+    profile.addEventListener('click', toggle);
+    profile.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); } });
+  };
+  const enterLibrary = () => { login.remove(); shell.style.display = ''; setupProfileMenu(); setTimeout(() => { render(); window.updateAssetCounts?.(); }, 0); };
+  if (session) {
+    try {
+      const sessionUser = getUsers().find((item) => item.username === JSON.parse(session).username && item.status !== 'Removed');
+      if (sessionUser) { window.cmlCurrentUser = sessionUser; window.cmlPropertyScope = sessionUser.propertyScope || 'CML'; window.cmlUserRole = sessionUser.role || 'Library user'; enterLibrary(); }
+    } catch { /* show login when the saved session is invalid */ }
+  }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const username = document.getElementById('login-username').value.trim().toLowerCase();
@@ -88,7 +134,10 @@ document.getElementById('view-asset')?.remove();
     if (!user) { error.hidden = false; return; }
     error.hidden = true;
     const storage = document.getElementById('login-remember').checked ? localStorage : sessionStorage;
-    storage.setItem('cmlAuthSession', JSON.stringify({ username: user.username, at: Date.now() }));
+    window.cmlCurrentUser = user;
+    window.cmlPropertyScope = user.propertyScope || 'CML';
+    window.cmlUserRole = user.role || 'Library user';
+    storage.setItem('cmlAuthSession', JSON.stringify({ username: user.username, propertyScope: window.cmlPropertyScope, at: Date.now() }));
     enterLibrary();
   });
 })();
@@ -174,12 +223,12 @@ document.getElementById('view-asset')?.remove();
     document.querySelectorAll('.nav-item').forEach((button) => button.classList.toggle('active', button.dataset.view === (id === 'app-content' ? 'library' : id.replace('-view', ''))));
   };
   const renderPropertyAssets = (propertyName) => {
-    const propertyAssets = assets.filter((asset) => (asset.properties || propertyNames).includes(propertyName));
+    const propertyAssets = assets.filter((asset) => assetIsVisibleToCurrentUser(asset) && (asset.properties || propertyNames).includes(propertyName));
     propertyGrid.innerHTML = `<div class="property-detail-head"><button class="secondary-button" id="back-to-properties">← All properties</button><div><p class="eyebrow">PROPERTY ASSET LIBRARY</p><h2>${propertyName}</h2><p>${propertyAssets.length} brand asset${propertyAssets.length === 1 ? '' : 's'} available to this property.</p></div></div>${propertyAssets.length ? `<div class="property-assets-grid">${propertyAssets.map((asset) => `<article class="asset-card"><div class="asset-preview ${asset.preview}-bg">${asset.image ? `<img class="preview-photo" src="${asset.image}" alt="${asset.name}">` : `<div class="preview-wordmark">${(asset.mark || 'ASSET').replace('\\n','<br>')}</div>`}</div><div class="card-info"><h3>${asset.name}</h3><p>${asset.meta}</p><div class="card-meta"><span class="tag">Available here</span></div></div></article>`).join('')}</div>` : '<div class="empty-state"><h3>No assets assigned</h3><p>Upload an asset and share it with this property.</p></div>'}`;
     propertyGrid.querySelector('#back-to-properties').addEventListener('click', renderPropertyTiles);
   };
   const renderPropertyTiles = () => {
-    propertyGrid.innerHTML = propertyNames.map((name, index) => `<button class="property-tile" data-property="${name}"><span class="property-avatar">${name.slice(0, 2).toUpperCase()}</span><span><strong>${name}</strong><small>Connected · ${assets.filter((asset) => (asset.properties || propertyNames).includes(name)).length} assets available</small></span><span class="property-open">View assets →</span></button>`).join('');
+    propertyGrid.innerHTML = propertyNames.filter(propertyIsVisibleToCurrentUser).map((name, index) => `<button class="property-tile" data-property="${name}"><span class="property-avatar">${name.slice(0, 2).toUpperCase()}</span><span><strong>${name}</strong><small>Connected · ${assets.filter((asset) => assetIsVisibleToCurrentUser(asset) && (asset.properties || propertyNames).includes(name)).length} assets available</small></span><span class="property-open">View assets →</span></button>`).join('');
   };
   propertyGrid.addEventListener('click', (event) => {
     const tile = event.target.closest('[data-property]');
@@ -351,7 +400,7 @@ document.getElementById('view-asset')?.remove();
     updateAssetCounts();
   };
   const updateAssetCounts = () => {
-    const total = assets.length;
+    const total = assets.filter(assetIsVisibleToCurrentUser).length;
     document.querySelectorAll('.stat-card').forEach((card) => { if (card.querySelector('span')?.textContent === 'Total assets') card.querySelector('strong').textContent = total; });
     document.querySelectorAll('.route-card').forEach((card) => { if (card.querySelector('span')?.textContent === 'Assets in library') card.querySelector('strong').textContent = total; });
   };
@@ -374,15 +423,17 @@ document.getElementById('view-asset')?.remove();
   }, true);
 
   const usersKey = 'cmlLibraryUsers';
-  const defaultUsers = [{ name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', status: 'Active' }];
+  const defaultUsers = [{ name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', propertyScope: 'CML', status: 'Active' }];
 const parsedUsers = JSON.parse(localStorage.getItem(usersKey) || 'null');
 const users = Array.isArray(parsedUsers) && parsedUsers.length ? parsedUsers : [...defaultUsers];
 const primaryAdmin = users.find((user) => user.role === 'Administrator' || user.name === defaultUsers[0].name || user.username === defaultUsers[0].username);
 if (primaryAdmin) Object.assign(primaryAdmin, defaultUsers[0]); else users.unshift({ ...defaultUsers[0] });
+users.forEach((user) => { if (!user.propertyScope) user.propertyScope = 'CML'; });
   const nav = document.querySelector('.nav-list');
   const usersNav = document.createElement('button');
   usersNav.className = 'nav-item admin-only';
   usersNav.dataset.view = 'users';
+  if (window.cmlUserRole !== 'Administrator') usersNav.hidden = true;
   usersNav.innerHTML = '<span class="nav-icon">♙</span>Users';
   nav.appendChild(usersNav);
   const usersView = document.createElement('section');
@@ -397,27 +448,30 @@ if (primaryAdmin) Object.assign(primaryAdmin, defaultUsers[0]); else users.unshi
   const saveUsers = () => localStorage.setItem(usersKey, JSON.stringify(users));
   const renderUsers = () => {
     userCount.textContent = `${users.length} account${users.length === 1 ? '' : 's'}`;
-    userList.innerHTML = users.map((user, index) => `<div class="user-row"><span class="property-avatar">${user.name.slice(0, 2).toUpperCase()}</span><div class="user-row-main"><strong>${user.name}</strong><small>${user.username} · ${user.email}</small></div><span class="user-role">${user.role}</span>${index === 0 ? '<span class="user-status">Current administrator</span>' : `<button class="danger-text remove-user" data-index="${index}">Remove</button>`}</div>`).join('');
+    userList.innerHTML = users.map((user, index) => `<div class="user-row"><span class="property-avatar">${user.name.slice(0, 2).toUpperCase()}</span><div class="user-row-main"><strong>${user.name}</strong><small>${user.username} · ${user.email}</small><small class="user-scope">${user.propertyScope === 'CML' ? 'All properties · CML' : user.propertyScope}</small></div><span class="user-role">${user.role}</span>${index === 0 ? '<span class="user-status">Current administrator</span>' : `<button class="danger-text remove-user" data-index="${index}">Remove</button>`}</div>`).join('');
   };
   const showUsers = () => { document.querySelectorAll('.route-page').forEach((page) => { page.hidden = page.id !== 'users-view'; }); document.querySelectorAll('.nav-item').forEach((button) => button.classList.toggle('active', button === usersNav)); renderUsers(); };
   usersNav.addEventListener('click', showUsers);
   usersView.querySelector('#add-user-button').addEventListener('click', () => {
     credentialNotice.hidden = false;
-    credentialNotice.innerHTML = '<div class="user-form"><h3>Create user account</h3><label>Full name<input id="new-user-name" type="text" placeholder="Full name"></label><label>Email address<input id="new-user-email" type="email" placeholder="name@company.com"></label><label>Username<input id="new-user-username" type="text" placeholder="username"></label><label>Access role<select id="new-user-role"><option value="Library user">Library user</option><option value="Viewer">Viewer</option><option value="Manager">Manager</option><option value="Administrator">Administrator</option></select></label><div class="user-form-actions"><button class="primary-button" id="create-user">Create account</button><button class="secondary-button" id="cancel-user">Cancel</button></div></div>';
+    credentialNotice.innerHTML = '<div class="user-form"><h3>Create user account</h3><label>Full name<input id="new-user-name" type="text" placeholder="Full name"></label><label>Email address<input id="new-user-email" type="email" placeholder="name@company.com"></label><label>Username<input id="new-user-username" type="text" placeholder="username"></label><label>Access role<select id="new-user-role"><option value="Library user">Library user</option><option value="Viewer">Viewer</option><option value="Manager">Manager</option><option value="Administrator">Administrator</option></select></label><label>Property access<select id="new-user-property"><option value="CML">CML — All properties</option>${libraryProperties.map((property) => `<option value="${property}">${property}</option>`).join("")}</select><small class="field-hint">CML users can access every property. Property users only see their assigned property materials.</small></label><div class="user-form-actions"><button class="primary-button" id="create-user">Create account</button><button class="secondary-button" id="cancel-user">Cancel</button></div></div>';
+    document.getElementById('new-user-property').innerHTML = `<option value="CML">CML — All properties</option>${libraryProperties.map((property) => `<option value="${property}">${property}</option>`).join('')}`;
     document.getElementById('cancel-user').addEventListener('click', () => { credentialNotice.hidden = true; });
     document.getElementById('create-user').addEventListener('click', () => {
       const name = document.getElementById('new-user-name').value.trim();
       const email = document.getElementById('new-user-email').value.trim();
       const username = document.getElementById('new-user-username').value.trim();
       const role = document.getElementById('new-user-role').value;
+      const propertyScope = document.getElementById('new-user-property').value;
       if (!name || !email || !username) { window.toast?.('Complete all user fields first'); return; }
       const password = `CML-${Math.random().toString(36).slice(2, 8).toUpperCase()}!`;
-      users.push({ name, email, username, role, status: 'Active', password });
+      users.push({ name, email, username, role, propertyScope, status: 'Active', password });
       saveUsers();
       const subject = encodeURIComponent('Your CML Brand Asset Library access');
-      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\nUsername: ${username}\nTemporary password: ${password}\nAccess role: ${role}\n\nPlease sign in and change your password.`);
+      const accessLabel = propertyScope === 'CML' ? 'All properties (CML)' : propertyScope;
+      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\nUsername: ${username}\nTemporary password: ${password}\nAccess role: ${role}\nProperty access: ${accessLabel}\n\nPlease sign in and change your password.`);
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${subject}&body=${body}`;
-      credentialNotice.innerHTML = `<div class="credential-success"><strong>${name} was added.</strong><p>${role} access is ready. Open Gmail to send the credentials to ${email}.</p><a class="primary-button" href="${gmailUrl}" target="_blank" rel="noopener">Email credentials with Gmail</a><button class="secondary-button" id="close-credential-notice">Done</button></div>`;
+      credentialNotice.innerHTML = `<div class="credential-success"><strong>${name} was added.</strong><p>${role} access for ${accessLabel} is ready. Open Gmail to send the credentials to ${email}.</p><a class="primary-button" href="${gmailUrl}" target="_blank" rel="noopener">Email credentials with Gmail</a><button class="secondary-button" id="close-credential-notice">Done</button></div>`;
       document.getElementById('close-credential-notice').addEventListener('click', () => { credentialNotice.hidden = true; });
       renderUsers();
     });
