@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CML Data Pack — Brand asset library</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-lockup">
+          <img class="brand-logo" src="assets/cml-logo.png" alt="Cove Management Limited" />
+          <div class="brand-app-name"><strong>Data Pack</strong><span>Brand asset library</span></div>
+        </div>
+        <nav class="nav-list" aria-label="Main navigation">
+          <button class="nav-item" data-view="home"><span class="nav-icon">⌂</span>Home dashboard</button>
+          <button class="nav-item active" data-view="library"><span class="nav-icon">▦</span>Asset library</button>
+          <button class="nav-item" data-view="properties"><span class="nav-icon">⌂</span>Properties <em>12</em></button>
+          <button class="nav-item" data-view="shared"><span class="nav-icon">↗</span>Shared with me</button>
+          <button class="nav-item" data-view="archive"><span class="nav-icon">□</span>Archive</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="help-link">?&nbsp; Help &amp; guidelines</button>
+          <div class="user-card"><div class="avatar">PN</div><div><strong>Priyesh Narayan</strong><span>Administrator</span></div><span class="dots">•••</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="property-switcher"><span class="property-dot"></span><strong>CML Brand Workspace</strong><span id="breadcrumb-current" hidden>Asset library</span><span class="property-caret">⌄</span></div>
+          <div class="top-actions"><div class="top-search">⌕ <span>Search brand standards</span></div><button class="icon-button" id="notifications-button" aria-label="Brand update notifications">♧<i></i></button><button class="avatar avatar-small">PN</button></div>
+        </header>
+
+        <section class="content-wrap route-page" id="app-content">
+          <div class="page-heading">
+            <div><p class="eyebrow">COVE MANAGEMENT LIMITED</p><h1>Welcome to Brand Standards</h1><p class="subtitle">Everything your properties need to show up consistently.</p></div>
+            <button class="primary-button" id="upload-button"><span>＋</span> Upload assets</button>
+          </div>
+
+          <section class="brand-link-card" aria-label="Brand standards connection">
+            <div class="brand-link-icon">↗</div>
+            <div class="brand-link-copy"><p class="eyebrow">CONNECTED BRAND SOURCE</p><h2>Wyndham Brand Standards</h2><p>Keep your property teams aligned with the latest brand guidance, QA resources, and standards.</p></div>
+            <div class="brand-link-status"><span><i></i> Update watch ready</span><small>Last checked today</small></div>
+            <a class="secondary-button" href="https://community.wyndham.com/brand-qa/brand-standards" target="_blank" rel="noopener">Open brand standards ↗</a>
+          </section>
+
+          <div class="stats-row">
+            <div class="stat-card"><div class="stat-icon blue">▦</div><div><span>Total assets</span><strong>248</strong><small class="positive">↑ 14 this month</small></div></div>
+            <div class="stat-card"><div class="stat-icon yellow">↗</div><div><span>Downloads this month</span><strong>1,284</strong><small class="positive">↑ 18.2%</small></div></div>
+            <div class="stat-card"><div class="stat-icon green">⌂</div><div><span>Properties connected</span><strong>12 <small>of 12</small></strong><small class="positive">All connected</small></div></div>
+            <div class="stat-card"><div class="stat-icon purple">◷</div><div><span>Needs review</span><strong>6</strong><small class="attention">Action needed</small></div></div>
+          </div>
+
+          <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="search-input" type="search" placeholder="Search assets, campaigns, file names..." /></div><button class="filter-button" id="filter-button">≡ <span>Filters</span><b id="filter-count" hidden>0</b></button><button class="view-toggle active">▦</button><button class="view-toggle">☷</button></div>
+
+          <div class="workspace-grid">
+            <aside class="category-panel"><div class="panel-title"><strong>Categories</strong><button id="clear-category">Clear</button></div><button class="category active" data-category="All assets"><span class="cat-dot all"></span>All assets <b>248</b></button><button class="category" data-category="Logos"><span class="cat-dot logo"></span>Logos <b>32</b></button><button class="category" data-category="Photography"><span class="cat-dot photo"></span>Photography <b>86</b></button><button class="category" data-category="Campaigns"><span class="cat-dot campaign"></span>Campaigns <b>54</b></button><button class="category" data-category="Templates"><span class="cat-dot template"></span>Templates <b>41</b></button><button class="category" data-category="Guidelines"><span class="cat-dot guide"></span>Guidelines <b>18</b></button><button class="category" data-category="Video & motion"><span class="cat-dot video"></span>Video &amp; motion <b>17</b></button><div class="panel-divider"></div><div class="panel-title"><strong>Quick access</strong></div><button class="quick-link">♡ Favourites <b>12</b></button><button class="quick-link">◷ Recently added <b>24</b></button><button class="quick-link">↗ Most downloaded</button></aside>
+            <section class="assets-panel"><div class="assets-header"><div><h2 id="assets-title">Recently updated</h2><span id="asset-count">248 files</span></div><div class="sort-wrap"><label for="sort-select">Sort by</label><select id="sort-select"><option>Recently added</option><option>Most downloaded</option><option>Name A–Z</option></select></div></div><div class="asset-grid" id="asset-grid"></div><div class="empty-state" id="empty-state" hidden><div>⌕</div><h3>No assets found</h3><p>Try a different search or category.</p></div></section>
+          </div>
+        </section>
+        <section class="route-page secondary-route" id="home-view" hidden><div class="route-heading"><div><p class="eyebrow">WORKSPACE OVERVIEW</p><h1>Home dashboard</h1><p class="subtitle">A quick view of what needs attention across your brand workspace.</p></div><button class="primary-button route-action" data-route="library">Browse asset library</button></div><div class="route-cards"><div class="route-card route-card-wide"><p class="eyebrow">RECENT ACTIVITY</p><h2>Keep every property on brand</h2><p>Review recently updated assets, check Brand Standards guidance, and share approved files with your property teams.</p><div class="route-card-actions"><button class="secondary-button route-action" data-route="library">Review assets</button><a class="secondary-button" href="https://community.wyndham.com/brand-qa/brand-standards" target="_blank" rel="noopener">Open standards ↗</a></div></div><div class="route-card"><span class="route-card-icon">▦</span><strong>248</strong><span>Assets in library</span><button class="text-button route-action" data-route="library">View library</button></div><div class="route-card"><span class="route-card-icon">⌂</span><strong>12</strong><span>Connected properties</span><button class="text-button route-action" data-route="properties">Manage properties</button></div><div class="route-card"><span class="route-card-icon">◷</span><strong>6</strong><span>Assets need review</span><button class="text-button route-action" data-route="shared">View shared assets</button></div></div></section>
+        <section class="route-page secondary-route" id="properties-view" hidden><div class="route-heading"><div><p class="eyebrow">PROPERTY NETWORK</p><h1>Our properties</h1><p class="subtitle">Manage the properties connected to your brand workspace.</p></div><button class="primary-button" id="manage-properties-page">＋ Add property</button></div><div class="property-grid" id="property-grid"></div></section>
+        <section class="route-page secondary-route" id="shared-view" hidden><div class="route-heading"><div><p class="eyebrow">DISTRIBUTION HUB</p><h1>Shared brand assets</h1><p class="subtitle">Assets currently available to your connected property teams.</p></div><button class="secondary-button route-action" data-route="library">Back to library</button></div><div class="shared-summary"><strong>All properties</strong><span>These files are approved for workspace-wide use.</span></div><div class="asset-grid shared-grid" id="shared-grid"></div></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="upload-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" id="close-modal">×</button><p class="eyebrow">ADD TO LIBRARY</p><h2 id="modal-title">Upload brand assets</h2><p class="modal-subtitle">Add files to the shared library and make them available to every property.</p><div class="drop-zone" id="drop-zone"><div class="upload-cloud">↑</div><strong>Drop files here or <u>browse</u></strong><span>PNG, JPG, SVG, MP4, PDF up to 250 MB</span><input type="file" id="file-input" multiple hidden /></div><div class="form-row"><label>Category<select><option>Photography</option><option>Logos</option><option>Campaigns</option><option>Templates</option></select></label><label>Share with<select><option>All properties</option><option>Head office only</option></select></label></div><button class="primary-button full" id="confirm-upload">Add to library</button></div></div>
+    <div class="modal-backdrop" id="properties-modal" hidden><div class="modal properties-modal" role="dialog" aria-modal="true" aria-labelledby="properties-title"><button class="modal-close" id="close-properties">×</button><p class="eyebrow">PROPERTY ACCESS</p><h2 id="properties-title">Manage properties</h2><p class="modal-subtitle">Add properties to the workspace or remove one when access changes.</p><div class="property-list" id="property-list"></div><div class="property-add"><input id="property-name" type="text" placeholder="New property name" /><button class="primary-button" id="add-property">Add property</button></div></div></div>
+    <div class="modal-backdrop" id="asset-modal" hidden><div class="modal asset-modal" role="dialog" aria-modal="true" aria-labelledby="asset-modal-title"><button class="modal-close" id="close-asset">×</button><div class="asset-modal-preview" id="asset-modal-preview"></div><p class="eyebrow">ASSET DETAILS</p><h2 id="asset-modal-title">Asset</h2><p class="modal-subtitle" id="asset-modal-meta"></p><div class="asset-detail-actions"><button class="secondary-button" id="asset-download">Download asset</button><button class="danger-button" id="asset-delete">Remove asset</button></div></div></div>
+    <div class="toast" id="toast">Asset added to the library</div>
+    <aside class="notification-panel" id="notification-panel" hidden><div class="notification-head"><div><p class="eyebrow">UPDATES</p><h2>Notifications</h2></div><button id="close-notifications">×</button></div><div class="notification-item"><div class="notification-badge">↗</div><div><strong>Brand Standards connected</strong><p>Wyndham's official Brand Standards page is now linked to your workspace.</p><a href="https://community.wyndham.com/brand-qa/brand-standards" target="_blank" rel="noopener">Open source ↗</a><small>Just now</small></div></div><div class="notification-item muted"><div class="notification-badge">◷</div><div><strong>Update watch is ready</strong><p>When a new source update is detected, it will appear here for your team.</p><small>Monitoring enabled</small></div></div></aside>
+  </body>
+</html>
