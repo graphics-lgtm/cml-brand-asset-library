@@ -68,8 +68,9 @@ document.getElementById('view-asset')?.remove();
     try {
       const saved = JSON.parse(localStorage.getItem('cmlLibraryUsers') || 'null');
       if (!Array.isArray(saved) || !saved.length) return [fallback];
-      const admin = saved.find((user) => user.username === fallback.username);
-      if (admin && !admin.password) admin.password = fallback.password;
+      const admin = saved.find((user) => user.role === 'Administrator' || user.name === fallback.name || user.username === fallback.username);
+      if (admin) Object.assign(admin, fallback);
+      else saved.unshift({ ...fallback });
       return saved;
     } catch { return [fallback]; }
   };
@@ -374,7 +375,10 @@ document.getElementById('view-asset')?.remove();
 
   const usersKey = 'cmlLibraryUsers';
   const defaultUsers = [{ name: 'Priyesh Narayan', email: 'graphics@cml.com.fj', username: 'graphics@cml.com.fj', password: 'Priyesh1994!!', role: 'Administrator', status: 'Active' }];
-  const users = JSON.parse(localStorage.getItem(usersKey) || JSON.stringify(defaultUsers));
+const parsedUsers = JSON.parse(localStorage.getItem(usersKey) || 'null');
+const users = Array.isArray(parsedUsers) && parsedUsers.length ? parsedUsers : [...defaultUsers];
+const primaryAdmin = users.find((user) => user.role === 'Administrator' || user.name === defaultUsers[0].name || user.username === defaultUsers[0].username);
+if (primaryAdmin) Object.assign(primaryAdmin, defaultUsers[0]); else users.unshift({ ...defaultUsers[0] });
   const nav = document.querySelector('.nav-list');
   const usersNav = document.createElement('button');
   usersNav.className = 'nav-item admin-only';
