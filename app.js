@@ -403,19 +403,21 @@ if (primaryAdmin) Object.assign(primaryAdmin, defaultUsers[0]); else users.unshi
   usersNav.addEventListener('click', showUsers);
   usersView.querySelector('#add-user-button').addEventListener('click', () => {
     credentialNotice.hidden = false;
-    credentialNotice.innerHTML = '<div class="user-form"><h3>Create user account</h3><label>Full name<input id="new-user-name" type="text" placeholder="Full name"></label><label>Email address<input id="new-user-email" type="email" placeholder="name@company.com"></label><label>Username<input id="new-user-username" type="text" placeholder="username"></label><div class="user-form-actions"><button class="primary-button" id="create-user">Create account</button><button class="secondary-button" id="cancel-user">Cancel</button></div></div>';
+    credentialNotice.innerHTML = '<div class="user-form"><h3>Create user account</h3><label>Full name<input id="new-user-name" type="text" placeholder="Full name"></label><label>Email address<input id="new-user-email" type="email" placeholder="name@company.com"></label><label>Username<input id="new-user-username" type="text" placeholder="username"></label><label>Access role<select id="new-user-role"><option value="Library user">Library user</option><option value="Viewer">Viewer</option><option value="Manager">Manager</option><option value="Administrator">Administrator</option></select></label><div class="user-form-actions"><button class="primary-button" id="create-user">Create account</button><button class="secondary-button" id="cancel-user">Cancel</button></div></div>';
     document.getElementById('cancel-user').addEventListener('click', () => { credentialNotice.hidden = true; });
     document.getElementById('create-user').addEventListener('click', () => {
       const name = document.getElementById('new-user-name').value.trim();
       const email = document.getElementById('new-user-email').value.trim();
       const username = document.getElementById('new-user-username').value.trim();
+      const role = document.getElementById('new-user-role').value;
       if (!name || !email || !username) { window.toast?.('Complete all user fields first'); return; }
       const password = `CML-${Math.random().toString(36).slice(2, 8).toUpperCase()}!`;
-      users.push({ name, email, username, role: 'Library user', status: 'Active', password });
+      users.push({ name, email, username, role, status: 'Active', password });
       saveUsers();
       const subject = encodeURIComponent('Your CML Brand Asset Library access');
-      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\nUsername: ${username}\nTemporary password: ${password}\n\nPlease sign in and change your password.`);
-      credentialNotice.innerHTML = `<div class="credential-success"><strong>${name} was added.</strong><p>Credentials are ready to send to ${email}.</p><a class="primary-button" href="mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}">Email credentials</a><button class="secondary-button" id="close-credential-notice">Done</button></div>`;
+      const body = encodeURIComponent(`Hello ${name},\n\nYour Brand Asset Library account has been created.\nUsername: ${username}\nTemporary password: ${password}\nAccess role: ${role}\n\nPlease sign in and change your password.`);
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${subject}&body=${body}`;
+      credentialNotice.innerHTML = `<div class="credential-success"><strong>${name} was added.</strong><p>${role} access is ready. Open Gmail to send the credentials to ${email}.</p><a class="primary-button" href="${gmailUrl}" target="_blank" rel="noopener">Email credentials with Gmail</a><button class="secondary-button" id="close-credential-notice">Done</button></div>`;
       document.getElementById('close-credential-notice').addEventListener('click', () => { credentialNotice.hidden = true; });
       renderUsers();
     });
