@@ -50,6 +50,23 @@ document.getElementById('view-asset')?.remove();
   };
 })();
 
+// Firebase Authentication keeps library accounts available across devices.
+window.cmlFirebase = (() => {
+  let app;
+  const profileFromAuthUser = (authUser) => {
+    try { return JSON.parse(authUser?.displayName || '{}'); } catch { return {}; }
+  };
+  const ensure = () => {
+    if (!window.firebase || !window.CML_FIREBASE_CONFIG) return null;
+    if (!app) {
+      app = firebase.apps.find((candidate) => candidate.name === 'cml-brand-library') || firebase.initializeApp(window.CML_FIREBASE_CONFIG, 'cml-brand-library');
+    }
+    return { app, auth: app.auth(), profileFromAuthUser };
+  };
+  const authEmail = (username) => String(username).trim().toLowerCase().includes('@') ? String(username).trim().toLowerCase() : `${String(username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '-') }@cml-brand-library.invalid`;
+  return { ensure, authEmail, profileFromAuthUser };
+})();
+
 // Prototype sign-in gate for the shared brand asset library.
 (() => {
   const shell = document.querySelector('.app-shell');
@@ -112,7 +129,7 @@ document.getElementById('view-asset')?.remove();
         menu.className = 'profile-menu';
         menu.innerHTML = `<strong>${user.name || user.username}</strong><small>${user.propertyScope === 'CML' ? 'All properties' : user.propertyScope || 'Assigned property'}</small><button type="button" id="logout-button">Log out</button>`;
         document.body.appendChild(menu);
-        menu.querySelector('#logout-button').addEventListener('click', () => { localStorage.removeItem('cmlAuthSession'); sessionStorage.removeItem('cmlAuthSession'); window.location.reload(); });
+        menu.querySelector('#logout-button').addEventListener('click', async () => { try { await window.cmlFirebase?.ensure()?.auth.signOut(); } catch {} localStorage.removeItem('cmlAuthSession'); sessionStorage.removeItem('cmlAuthSession'); window.location.reload(); });
       }
       menu.hidden = !menu.hidden;
     };
@@ -126,11 +143,32 @@ document.getElementById('view-asset')?.remove();
       if (sessionUser) { window.cmlCurrentUser = sessionUser; window.cmlPropertyScope = sessionUser.propertyScope || 'CML'; window.cmlUserRole = sessionUser.role || 'Library user'; enterLibrary(); }
     } catch { /* show login when the saved session is invalid */ }
   }
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const username = document.getElementById('login-username').value.trim().toLowerCase();
     const password = document.getElementById('login-password').value;
-    const user = getUsers().find((item) => String(item.username || '').toLowerCase() === username && item.password === password && item.status !== 'Removed');
+    let user = getUsers().find((item) => String(item.username || '').toLowerCase() === username && item.password === password && item.status !== 'Removed');
+    const firebaseState = window.cmlFirebase?.ensure();
+    if (firebaseState) {
+      try {
+        let authUser;
+        if (username === fallback.username.toLowerCase()) {
+          if (password !== fallback.password) throw new Error('invalid-credential');
+          try { authUser = (await firebaseState.auth.signInWithEmailAndPassword(fallback.email, password)).user; }
+          catch (signInError) {
+            if (signInError.code !== 'auth/user-not-found') throw signInError;
+            authUser = (await firebaseState.auth.createUserWithEmailAndPassword(fallback.email, password)).user;
+            await authUser.updateProfile({ displayName: JSON.stringify(fallback) });
+          }
+        } else {
+          authUser = (await firebaseState.auth.signInWithEmailAndPassword(window.cmlFirebase.authEmail(username), password)).user;
+        }
+        const authProfile = firebaseState.profileFromAuthUser(authUser);
+        user = { ...(user || {}), ...authProfile, username: authProfile.username || username, email: authProfile.email || authUser.email, uid: authUser.uid, status: 'Active' };
+      } catch (firebaseError) {
+        if (!user) { error.hidden = false; return; }
+      }
+    }
     if (!user) { error.hidden = false; return; }
     error.hidden = true;
     const storage = document.getElementById('login-remember').checked ? localStorage : sessionStorage;
@@ -457,7 +495,7 @@ users.forEach((user) => { if (!user.propertyScope) user.propertyScope = 'CML'; }
     credentialNotice.innerHTML = '<div class="user-form"><h3>Create user account</h3><label>Full name<input id="new-user-name" type="text" placeholder="Full name"></label><label>Email address<input id="new-user-email" type="email" placeholder="name@company.com"></label><label>Username<input id="new-user-username" type="text" placeholder="username"></label><label>Access role<select id="new-user-role"><option value="Library user">Library user</option><option value="Viewer">Viewer</option><option value="Manager">Manager</option><option value="Administrator">Administrator</option></select></label><label>Property access<select id="new-user-property"><option value="CML">CML — All properties</option>${libraryProperties.map((property) => `<option value="${property}">${property}</option>`).join("")}</select><small class="field-hint">CML users can access every property. Property users only see their assigned property materials.</small></label><div class="user-form-actions"><button class="primary-button" id="create-user">Create account</button><button class="secondary-button" id="cancel-user">Cancel</button></div></div>';
     document.getElementById('new-user-property').innerHTML = `<option value="CML">CML — All properties</option>${libraryProperties.map((property) => `<option value="${property}">${property}</option>`).join('')}`;
     document.getElementById('cancel-user').addEventListener('click', () => { credentialNotice.hidden = true; });
-    document.getElementById('create-user').addEventListener('click', () => {
+    document.getElementById('create-user').addEventListener('click', async () => {
       const name = document.getElementById('new-user-name').value.trim();
       const email = document.getElementById('new-user-email').value.trim();
       const username = document.getElementById('new-user-username').value.trim();
@@ -465,7 +503,22 @@ users.forEach((user) => { if (!user.propertyScope) user.propertyScope = 'CML'; }
       const propertyScope = document.getElementById('new-user-property').value;
       if (!name || !email || !username) { window.toast?.('Complete all user fields first'); return; }
       const password = `CML-${Math.random().toString(36).slice(2, 8).toUpperCase()}!`;
-      users.push({ name, email, username, role, propertyScope, status: 'Active', password });
+      const profile = { name, email, username, role, propertyScope, status: 'Active' };
+      const firebaseState = window.cmlFirebase?.ensure();
+      if (firebaseState) {
+        try {
+          const provisioningApp = firebase.apps.find((candidate) => candidate.name === 'cml-user-provisioning') || firebase.initializeApp(window.CML_FIREBASE_CONFIG, 'cml-user-provisioning');
+          const provisioningAuth = provisioningApp.auth();
+          const created = await provisioningAuth.createUserWithEmailAndPassword(window.cmlFirebase.authEmail(username), password);
+          await created.user.updateProfile({ displayName: JSON.stringify(profile) });
+          await provisioningAuth.signOut();
+        } catch (firebaseError) {
+          if (firebaseError.code === 'auth/email-already-in-use') { window.toast?.('That username already exists in Firebase'); return; }
+          window.toast?.('Firebase account creation failed; check the Firebase project setup');
+          return;
+        }
+      }
+      users.push({ ...profile, password });
       saveUsers();
       const subject = encodeURIComponent('Your CML Brand Asset Library access');
       const accessLabel = propertyScope === 'CML' ? 'All properties (CML)' : propertyScope;
